@@ -298,10 +298,10 @@ const TAGS = {
 
 /* ---------------- hero: HI-SPEC sits in the sky behind the cottage, ROOFING in front, Systems written on ---------------- */
 const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
-const HEROIMG = (k) => `<img class="hero-pic" src="${heroSet(k).src}" srcset="${heroSet(k).srcset}" sizes="100vw" width="2400" height="1355" alt="" fetchpriority="high">`;
-const FGIMG = (k) => `<img class="hero-cut" src="${heroSet(k, '-fg').src}" srcset="${heroSet(k, '-fg').srcset}" sizes="100vw" width="2400" height="1355" alt="">`;
+const HEROIMG = (k) => `<img class="hero-pic" src="${heroSet(k).src}" srcset="${heroSet(k).srcset}" sizes="100vw" width="2400" height="1341" alt="" fetchpriority="high">`;
+const FGIMG = (k) => `<img class="hero-cut" src="${heroSet(k, '-fg').src}" srcset="${heroSet(k, '-fg').srcset}" sizes="100vw" width="2400" height="1341" alt="">`;
 const hero = (k = HERO_IMG, t = HERO_T) => `
-<section class="hero ht-${t}" data-hero style="${{ a: '--hb-top:8.5%;--hb-top-m:16%', b: '--hb-top:10.5%;--hb-top-m:19%', c: '--hb-top:9.5%;--hb-top-m:18%', d: '--hb-top:10%;--hb-top-m:19%' }[k]}">
+<section class="hero ht-${t}" data-hero style="${{ e: '--hb-top:9.5%;--hb-top-m:20.5%' }[k] ?? ''}">
   <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a Highland stone cottage on a sunny day">
     <div class="hero-layer hero-bg">${HEROIMG(k)}</div>
     <div class="hero-back" aria-hidden="true"><span class="hb">${chars('HI-SPEC')}</span></div>
@@ -382,7 +382,7 @@ ${marquee()}
 
 ${cta()}`; }
 
-if (process.env.PREVIEWS) for (const [n, k] of [['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd']]) pages[`preview-hero-${n}.html`] = { ...pages['index.html'], title: `Hero option ${n}`, body: homeBody(k, n) };
+if (process.env.PREVIEWS) for (const [n, k] of [['1', 'e'], ['2', 'e'], ['3', 'e'], ['4', 'e']]) pages[`preview-hero-${n}.html`] = { ...pages['index.html'], title: `Hero option ${n}`, body: homeBody(k, n) };
 
 const pageHero = ({ label, title, intro, introList, img, alt, buttons = true }) => {
   const big = img && (imgs[img]?.w ?? 0) >= 700;

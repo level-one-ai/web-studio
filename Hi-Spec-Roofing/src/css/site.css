@@ -376,6 +376,7 @@ ul, ol { padding: 0; list-style: none; }
 }
 @media (max-width: 700px) {
   .hero-front { padding-bottom: 96px; }
+  .hero-layer img { object-position: 60% 50%; }
   .hero-back { top: var(--hb-top-m, 24%); }
   .hero-title { font-size: 15vw; }
   .hero-side p { max-width: 34ch; }
