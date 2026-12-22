@@ -1,11 +1,15 @@
 // Builds the Hi-Spec Roofing Systems Ltd website into dist/: one layout, a home page and a page per service.
 // Content: content/site.json (details), content/images.json (their own photos, copied from their current
-// site by scripts/fetch-content.mjs). Every word below comes from their current website.
+// site). Every word below comes from their current website.
+// HERO=1..4 and CAROUSEL=a..d pick the home page's hero and carousel style. PREVIEWS=1 also writes
+// preview-hero-N.html and preview-carousel-X.html so Dean can compare them.
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
 const site = JSON.parse(await readFile('content/site.json', 'utf8'));
 const imgs = existsSync('content/images.json') ? JSON.parse(await readFile('content/images.json', 'utf8')) : {};
+const HERO_V = site.hero ?? process.env.HERO ?? '1';
+const CAR_V = site.carousel ?? process.env.CAROUSEL ?? 'a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const HERO = { src: 'img/hero-1600.webp', srcset: 'img/hero-960.webp 960w, img/hero-1600.webp 1600w, img/hero-2400.webp 2400w', w: 2400, h: 1355 };
@@ -17,13 +21,14 @@ const pic = (k, alt, { eager = false, sizes = '(max-width: 860px) 100vw, 50vw', 
 };
 const arrow = `<svg width="18" height="10" viewBox="0 0 18 10" aria-hidden="true"><path d="M0 5h16M12 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
 const phoneIcon = `<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>`;
-// headline whose lines rise out of a mask, as in Dean's reference video
-const lines = (arr, tag = 'h2', cls = 'display') => `<${tag} class="${cls} lines">${arr.map((l) => `<span class="ln"><span>${l}</span></span>`).join('')}</${tag}>`;
+// headline whose lines rise out of a mask, as in Dean's reference video. --chars sizes it to fit its box.
+const plain = (l) => l.replace(/&amp;/g, '&').replace(/<[^>]+>/g, '');
+const lines = (arr, tag = 'h2', cls = 'display') =>
+  `<${tag} class="${cls} lines" style="--chars:${Math.max(...arr.map((l) => plain(l).length))}">${arr.map((l) => `<span class="ln"><span>${l}</span></span>`).join('')}</${tag}>`;
 const head = (label, title) => `<div class="sec-head"><p class="label" data-rise>${label}</p>${lines(title)}</div>`;
 const callBtn = (cls = 'btn') => `<a class="${cls}" href="tel:${site.phoneIntl}">${phoneIcon}<span>Call ${site.phone}</span></a>`;
 const quoteBtn = (cls = 'btn ghost') => `<a class="${cls}" href="contact.html#enquiry">Get a quote ${arrow}</a>`;
 
-/* ---------------- services (their own words) ---------------- */
 const SERVICES = [
   {
     file: 'flat-roofing.html', name: 'Flat Roofing', short: 'Flat roofing', img: '58322797',
@@ -173,7 +178,7 @@ const NAV = [
   ['contact.html', 'Contact'],
 ];
 
-function layout({ file, title, description, body, home = false }) {
+function layout({ file, title, description, body, home = false, tone = 'light' }) {
   const nav = NAV.map(([f, l]) => `<a href="${f}"${f === file ? ' aria-current="page"' : ''}>${l}</a>`).join('');
   const drawer = [['index.html', 'Home'], ...SERVICES.map((s) => [s.file, s.short]), ['projects.html', 'Projects'], ['community.html', 'Community'], ['contact.html', 'Contact']]
     .map(([f, l]) => `<a href="${f}"${f === file ? ' aria-current="page"' : ''}>${l}</a>`).join('');
@@ -181,20 +186,29 @@ function layout({ file, title, description, body, home = false }) {
 <html lang="en-GB" class="${home ? 'home' : 'inner'}">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0d0d0d">
 <link rel="icon" href="img/favicon.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter-tight-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 ${home ? `<link rel="preload" as="image" href="img/hero-1600.webp" imagesrcset="${HERO.srcset}" imagesizes="100vw">` : ''}
-<script>document.documentElement.classList.add('js')</script>
+<script>
+  // Loading screen on the first visit; the same sheet covers the page and lifts again between pages.
+  (function () { var h = document.documentElement, s = sessionStorage; h.classList.add('js');
+    var nav = false, seen = false; try { nav = s.getItem('hs-nav'); seen = s.getItem('hs-seen'); s.removeItem('hs-nav'); } catch (e) {}
+    if (nav) h.classList.add('no-loader'); else if (seen) h.classList.add('ld-done'); if (/shot/.test(location.search)) h.classList.add('ld-done', 'shot'); })();
+</script>
 </head>
 <body>
-<header class="head" id="head">
+<div id="loader" aria-hidden="true">
+  <div class="ld-sheet"></div>
+  <div class="ld-box"><div class="ld-mark"></div><div class="ld-name">Hi-Spec Roofing Systems</div><div class="ld-count">001</div><div class="ld-bar"><i></i></div></div>
+</div>
+<header class="head" id="head" data-tone="${tone}">
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><img src="img/logo.png" width="640" height="450" alt=""><span>Hi-Spec<b>Roofing Systems Ltd</b></span></a>
+    <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><span class="brand-mark"></span><span class="brand-name">Hi-Spec<b>Roofing Systems Ltd</b></span></a>
     <nav class="nav" aria-label="Main">${nav}</nav>
     ${callBtn('btn sm call')}
     <button class="menu-btn" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
@@ -215,13 +229,13 @@ function footer() {
   return `<footer class="foot">
   <div class="wrap">
     <div class="foot-top">
-      <div><a class="brand" href="index.html"><img src="img/logo.png" width="640" height="450" alt=""><span>Hi-Spec<b>Roofing Systems Ltd</b></span></a>
+      <div><a class="brand" href="index.html"><span class="brand-mark"></span><span class="brand-name">Hi-Spec<b>Roofing Systems Ltd</b></span></a>
         <p class="foot-note">Approved flat and pitched roofing specialists in Dunfermline, working across ${site.areas.slice(0, -1).join(', ')} and ${site.areas.at(-1)}.</p></div>
       <div><h4 class="label">Visit</h4><ul>${site.address.map((a) => `<li>${esc(a)}</li>`).join('')}</ul></div>
-      <div><h4 class="label">Talk to us</h4><ul><li><a href="tel:${site.phoneIntl}">${site.phone}</a></li><li><a href="tel:${site.mobileIntl}">${site.mobile}</a></li><li><a href="mailto:${site.email}">${site.email}</a></li></ul></div>
+      <div><h4 class="label">Talk to us</h4><ul><li><a href="tel:${site.phoneIntl}">${site.phone}</a></li><li><a href="tel:${site.mobileIntl}">${site.mobile}</a></li><li><a href="mailto:${site.email}">Email us</a></li></ul></div>
       <div><h4 class="label">Services</h4><ul>${SERVICES.map((s) => `<li><a href="${s.file}">${s.short}</a></li>`).join('')}</ul></div>
     </div>
-    <div class="foot-big" aria-hidden="true">Hi-SPEC</div>
+    <div class="foot-big" aria-hidden="true">HI-SPEC</div>
     <div class="foot-base label"><span>© ${new Date().getFullYear()} ${esc(site.name)}</span><span>Dunfermline, Fife</span></div>
   </div>
 </footer>`;
@@ -229,27 +243,24 @@ function footer() {
 
 const cta = () => `
 <section class="cta">
-  <div class="wrap">
-    <p class="label" data-rise>Free advice and quotes</p>
-    ${lines(['Let’s talk', 'about your', 'roof'])}
-    <div class="cta-row" data-rise>${callBtn('btn lg')}${quoteBtn('btn lg ghost')}</div>
+  <div class="wrap cta-in">
+    <div><p class="label" data-rise>Free advice and quotes</p>${lines(['Let’s talk', 'about your roof'])}</div>
+    <div class="cta-row" data-rise>${callBtn('btn lg')}${quoteBtn('btn lg ghost')}<p class="cta-note">Or call the mobile on <a href="tel:${site.mobileIntl}">${site.mobile}</a></p></div>
   </div>
 </section>`;
 
 const marquee = () => {
   const words = ['Flat roofing', 'Pitched roofing', 'Single ply', 'Slate', 'Green roofs', 'Rainwater', 'Roofline', 'Liquid plastic'];
-  const photos = ['58322797', '20461294', '58524290', '19930176', '28370047', '19885417', '19886404', '19924621'];
+  const photos = ['58323057', '19930176', '58524293', '39613252', '28370047', '48511483', '28370052', '39613340'];
   const run = words.map((w, i) => `<span class="mq-word">${w}</span><span class="mq-pic">${pic(photos[i], '', { sizes: '200px' })}</span>`).join('');
   return `<section class="marquee" aria-label="Our services" data-marquee><div class="mq-track">${run}${run}</div></section>`;
 };
 
-const projectSlider = (list = PROJECTS) => `<div class="slider" data-slider>
-  <div class="sl-track" tabindex="0" aria-label="Project photos">${list
-    .filter(([k]) => has(k))
-    .map(([k, place, what], i) => `<figure class="sl-card"><div class="sl-img">${pic(k, `${what}, ${place}`, { sizes: '(max-width: 700px) 80vw, 30vw', eager: i < 4 })}<a class="tag" href="contact.html#enquiry">Get a quote</a></div><figcaption><span class="num">${String(i + 1).padStart(2, '0')}</span><b>${what}</b><span class="label">${place}</span></figcaption></figure>`)
-    .join('')}</div>
-  <div class="sl-ctrl"><button class="sl-prev" aria-label="Previous">${arrow}</button><button class="sl-next" aria-label="Next">${arrow}</button></div>
-</div>`;
+// carousels move on their own (a loop that pauses while a finger or the mouse is on it)
+const carousel = (list, v = CAR_V, label = 'Project photos') => {
+  const cards = list.filter(([k]) => has(k)).map(([k, place, what], i) => `<figure class="cr-card"><div class="cr-img">${pic(k, `${what}, ${place}`, { sizes: '(max-width: 700px) 70vw, 26vw', eager: i < 5 })}</div><figcaption><span class="num">${String(i + 1).padStart(2, '0')}</span><b>${what}</b><span class="label">${place}</span></figcaption></figure>`).join('');
+  return `<div class="carousel cv-${v}" data-carousel role="region" aria-label="${label}"><div class="cr-track">${cards}${cards.replace(/<figure class="cr-card">/g, '<figure class="cr-card" aria-hidden="true">')}</div></div>`;
+};
 
 const gallery = (keys, label) => `<div class="gal">${keys.filter(has).map((k, i) => `<figure class="gal-item" data-rise>${pic(k, `${label} ${i + 1}`)}</figure>`).join('')}</div>`;
 
@@ -265,128 +276,150 @@ const form = () => `<form class="form" id="enquiry" data-endpoint="${esc(site.fo
   <div class="field"><label class="label" for="f-email">Email</label><input id="f-email" name="email" type="email" required autocomplete="email"></div>
   <div class="field"><label class="label" for="f-post">Postcode</label><input id="f-post" name="postcode" autocomplete="postal-code"></div>
   <div class="field full"><label class="label" for="f-type">What do you need?</label><select id="f-type" name="service" required><option value="">Choose one</option>${SERVICES.map((s) => `<option>${s.name.replace('&amp;', '&')}</option>`).join('')}<option>Roof repair or leak</option><option>Something else</option></select></div>
-  <div class="field full"><label class="label" for="f-msg">Tell us about your roof</label><textarea id="f-msg" name="message" rows="5" required></textarea></div>
+  <div class="field full"><label class="label" for="f-msg">Tell us about your roof</label><textarea id="f-msg" name="message" rows="4" required></textarea></div>
   <div class="full form-end"><button class="btn" type="submit">Send enquiry ${arrow}</button><p class="label">We will get back to you as soon as possible.</p></div>
   <p class="done full">Thank you. Your message has been sent and we will be in touch as soon as possible.</p>
 </form>`;
 
+/* ---------------- hero: HI-SPEC ROOFING over the roofer, four ways in ---------------- */
+const HERO_TONE = { 1: 'dark', 2: 'dark', 3: 'light', 4: 'dark' };
+const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
+const hero = (v) => `
+<section class="hero hv-${v}" data-hero>
+  <div class="hero-media"><div class="hero-img">${pic('hero', 'A Hi-Spec roofer fixing slates on a Scottish stone house', { eager: true, sizes: '100vw' })}</div><div class="hero-shade"></div></div>
+  <div class="wrap hero-content">
+    <p class="label hero-eyebrow">Dunfermline, Fife · Approved roofing specialists</p>
+    <h1 class="hero-title" aria-label="HI-SPEC ROOFING"><span class="hl hl-1"><span class="hw" aria-hidden="true">${chars('HI-SPEC')}</span></span><span class="hl hl-2"><span class="hw" aria-hidden="true">${chars('ROOFING')}</span></span></h1>
+    <div class="hero-side">
+      <p>Flat, pitched and green roofing, rainwater and roofline across Fife, Edinburgh, Glasgow and Perth, with system warranties up to 20 years.</p>
+      <div class="hero-btns">${callBtn('btn')}${quoteBtn('btn ghost')}</div>
+    </div>
+  </div>
+  <a class="hero-scroll" href="#about" aria-label="Scroll down"><span>Scroll</span><i></i></a>
+</section>`;
+
 /* ---------------- pages ---------------- */
 const pages = {};
 
-pages['index.html'] = {
-  title: `${site.name} | Flat and pitched roofing in Dunfermline, Fife and Edinburgh`,
-  description: 'Approved flat roofing and pitched roofing specialists in Dunfermline. Single ply, liquid plastic, slate, tiles, green roofs, rainwater and roofline, with system warranties up to 20 years.',
-  home: true,
-  body: `
-<section class="hero" data-hero>
-  <div class="wrap hero-top">
-    <p class="label hero-eyebrow" data-hero-in>Dunfermline, Fife · Approved roofing specialists</p>
-    <h1 class="hero-title lines" data-hero-in><span class="ln"><span>Hi-SPEC</span></span><span class="ln"><span>ROOFING</span></span></h1>
-    <div class="hero-side" data-hero-in>
-      <p>Flat, pitched and green roofing, rainwater and roofline across Fife, Edinburgh, Glasgow and Perth, with system warranties up to 20 years.</p>
-      <div class="hero-btns">${callBtn('btn')}${quoteBtn()}</div>
-    </div>
-  </div>
-  <div class="hero-media" data-hero-media><div class="hero-img">${pic('hero', 'A Hi-Spec roofer fixing slates on a Scottish stone house', { eager: true, sizes: '100vw' })}</div></div>
-</section>
+const homeBody = (v, cv) => `
+${hero(v)}
 
 ${marquee()}
 
 <section class="pad" id="about">
-  <div class="wrap">
+  <div class="wrap grid-sec">
     ${head('Twelve years and counting', ['About', 'us'])}
-    <div class="about">
-      <div class="prose lead" data-rise>
-        <p>Hi-Spec Roofing Systems Ltd enters its twelfth year as a registered company, and its fourth with a new business partner and as a limited company.</p>
-        <p>It is more important now than ever for a business like ours to show the credibility behind our products and services. At Hi-Spec Roofing Systems Ltd, credibility is paramount and comes as standard. Our online comments and referrals are a good measure of what we have achieved so far.</p>
+    <div class="sec-body">
+      <div class="about">
+        <div class="prose lead" data-rise>
+          <p>Hi-Spec Roofing Systems Ltd enters its twelfth year as a registered company, and its fourth with a new business partner and as a limited company.</p>
+          <p>It is more important now than ever for a business like ours to show the credibility behind our products and services. At Hi-Spec Roofing Systems Ltd, credibility is paramount and comes as standard. Our online comments and referrals are a good measure of what we have achieved so far.</p>
+        </div>
+        <div class="prose" data-rise>
+          <p>Our highly skilled and qualified team carry full employer’s and public liability insurance, giving every client peace of mind when we work on their home.</p>
+          <p>Our credibility comes from our approved installer status with manufacturers, insurance response networks and national roofing associations. This network lets us offer 15 and 20 year roofing system warranties, backed by 10 and 20 year workmanship and insolvency insurance.</p>
+          <p>We move with the industry and are always learning new products and technologies. Our 70 years of combined roofing knowledge and on-site experience make us a reliable choice for the best advice and a good experience.</p>
+        </div>
       </div>
-      <div class="prose" data-rise>
-        <p>Our highly skilled and qualified team carry full employer’s and public liability insurance, giving every client peace of mind when we work on their home.</p>
-        <p>Our credibility comes from our approved installer status with manufacturers, insurance response networks and national roofing associations. This network lets us offer 15 and 20 year roofing system warranties, backed by 10 and 20 year workmanship and insolvency insurance.</p>
-        <p>We move with the industry and are always learning new products and technologies. Our 70 years of combined roofing knowledge and on-site experience make us a reliable choice for the best advice and a good experience.</p>
+      <div class="stats">
+        <div class="stat" data-rise><b data-count="12">12</b><span class="label">Years as a registered company</span></div>
+        <div class="stat" data-rise><b data-count="70">70</b><span class="label">Years of combined knowledge</span></div>
+        <div class="stat" data-rise><b data-count="20">20</b><span class="label">Year system warranties</span></div>
+        <div class="stat" data-rise><b data-count="35" data-suffix="+">35+</b><span class="label">Year flat roof life expectancy</span></div>
       </div>
-    </div>
-    <div class="stats">
-      <div class="stat" data-rise><b data-count="12">12</b><span class="label">Years as a registered company</span></div>
-      <div class="stat" data-rise><b data-count="70">70</b><span class="label">Years of combined roofing knowledge</span></div>
-      <div class="stat" data-rise><b data-count="20">20</b><span class="label">Year roofing system warranties</span></div>
-      <div class="stat" data-rise><b data-count="35" data-suffix="+">35+</b><span class="label">Year flat roof life expectancy</span></div>
     </div>
   </div>
 </section>
 
 <section class="pad tint" id="services">
-  <div class="wrap">
-    ${head('From industrial buildings to garages', ['Our', 'services'])}
-    <p class="prose intro" data-rise>As one of the country’s leading approved flat roofing specialists with over 30 years’ experience, our commercial, domestic and refurbishment project designs are of the highest quality, design and specification. Our roof solutions include high quality components backed by design services, costing advice, manufacturer partnering, and system guarantees of up to 20 years with a life expectancy of over 35 years.</p>
-    <ol class="svc-list">
-      ${SERVICES.map((s, i) => `<li class="svc" data-rise><a href="${s.file}">
-        <span class="num">${String(i + 1).padStart(2, '0')}</span>
-        <span class="svc-name">${s.short}</span>
-        <span class="svc-blurb">${s.blurb}</span>
-        <span class="svc-img">${pic(s.img, '', { sizes: '320px' })}</span>
-        <span class="svc-go">${arrow}</span>
-      </a></li>`).join('')}
-    </ol>
+  <div class="wrap grid-sec">
+    <div class="sec-head"><p class="label" data-rise>From industrial buildings to garages</p>${lines(['Our', 'services'])}<p class="prose intro" data-rise>As one of the country’s leading approved flat roofing specialists with over 30 years’ experience, our commercial, domestic and refurbishment designs are of the highest quality and specification, with system guarantees of up to 20 years and a life expectancy of over 35 years.</p><a class="btn sm" href="contact.html#enquiry" data-rise>Get a quote ${arrow}</a></div>
+    <div class="sec-body">
+      <ol class="svc-list">
+        ${SERVICES.map((s, i) => `<li class="svc" data-rise><a href="${s.file}">
+          <span class="num">${String(i + 1).padStart(2, '0')}</span>
+          <span class="svc-name">${s.short}</span>
+          <span class="svc-blurb">${s.blurb}</span>
+          <span class="svc-img">${pic(s.img, '', { sizes: '160px' })}</span>
+          <span class="svc-go">${arrow}</span>
+        </a></li>`).join('')}
+      </ol>
+    </div>
   </div>
 </section>
 
-<section class="pad">
-  <div class="wrap">
+<section class="pad projects" id="projects">
+  <div class="wrap split-head">${head('Take a look at our work', ['Recent', 'projects'])}<a class="arrow-link" href="projects.html" data-rise>All projects ${arrow}</a></div>
+  ${carousel(PROJECTS.slice(0, 14), cv)}
+</section>
+
+<section class="pad tint">
+  <div class="wrap grid-sec">
     ${head('Warranties you can lean on', ['Approved', 'installer'])}
-    ${badges}
-    <ul class="ticks" data-rise>
-      <li>15 and 20 year roofing system warranties, with 10 and 20 year workmanship and insolvency insurance</li>
-      <li>Liquid plastic roofs guaranteed for 10, 15, 20 or 25 years</li>
-      <li>Slate with 30, 50, 75 and 100 year system warranties</li>
-      <li>Full employer’s and public liability insurance</li>
-    </ul>
+    <div class="sec-body">
+      ${badges}
+      <ul class="ticks cols" data-rise>
+        <li>15 and 20 year roofing system warranties, with 10 and 20 year workmanship and insolvency insurance</li>
+        <li>Liquid plastic roofs guaranteed for 10, 15, 20 or 25 years</li>
+        <li>Slate with 30, 50, 75 and 100 year system warranties</li>
+        <li>Full employer’s and public liability insurance</li>
+      </ul>
+      <div class="areas-row"><p class="label">Areas we cover</p><ul class="areas">${site.areas.map((a) => `<li data-rise>${a}</li>`).join('')}</ul></div>
+    </div>
   </div>
 </section>
 
-<section class="pad projects">
-  <div class="wrap">
-    <div class="split-head">${head('Take a look at our work', ['Recent', 'projects'])}<a class="arrow-link" href="projects.html" data-rise>All projects ${arrow}</a></div>
-  </div>
-  ${has('58323032') ? projectSlider(PROJECTS.slice(0, 12)) : '<div class="wrap"><p class="prose">Project photos load here.</p></div>'}
-</section>
+${cta()}`;
 
-<section class="pad">
-  <div class="wrap areas-wrap">
-    ${head('Where we work', ['Areas', 'we cover'])}
-    <ul class="areas">${site.areas.map((a) => `<li data-rise>${a}</li>`).join('')}</ul>
-  </div>
-</section>
+pages['index.html'] = {
+  title: `${site.name} | Flat and pitched roofing in Dunfermline, Fife and Edinburgh`,
+  description: 'Approved flat roofing and pitched roofing specialists in Dunfermline. Single ply, liquid plastic, slate, tiles, green roofs, rainwater and roofline, with system warranties up to 20 years.',
+  home: true,
+  tone: HERO_TONE[HERO_V],
+  body: homeBody(HERO_V, CAR_V),
+};
 
-${cta()}`,
+if (process.env.PREVIEWS) {
+  for (const v of ['1', '2', '3', '4']) pages[`preview-hero-${v}.html`] = { ...pages['index.html'], title: `Hero option ${v}`, tone: HERO_TONE[v], body: homeBody(v, CAR_V) };
+  for (const v of ['a', 'b', 'c', 'd']) pages[`preview-carousel-${v}.html`] = { ...pages['index.html'], title: `Carousel option ${v.toUpperCase()}`, body: homeBody(HERO_V, v) };
+}
+
+const pageHero = ({ label, title, intro, introList, img, alt, buttons = true }) => {
+  const big = img && (imgs[img]?.w ?? 0) >= 700;
+  return `
+<section class="page-hero${big ? ' has-media' : ''}">
+  <div class="wrap ph-grid">
+    <div class="ph-copy">
+      <p class="label ph-in">${label}</p>
+      ${lines(title, 'h1', 'page-title')}
+    </div>
+    <div class="ph-side ph-in">
+      <div class="prose">${intro.map((p) => `<p>${p}</p>`).join('')}${introList ? `<ul class="ticks">${introList.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}</div>
+      ${buttons ? `<div class="hero-btns">${callBtn('btn')}${quoteBtn()}</div>` : ''}
+    </div>
+  </div>
+  ${big ? `<div class="wrap"><div class="page-media" data-reveal>${pic(img, alt, { sizes: '100vw', eager: true })}</div></div>` : ''}
+</section>`;
 };
 
 for (const s of SERVICES) {
-  const blocks = (s.blocks ?? []).map((b, i) => `<section class="pad${i % 2 ? ' tint' : ''}">
-  <div class="wrap two${b.img && has(b.img) && i % 2 ? ' flip' : ''}">
-    <div>${lines(b.h.split(/ (?=\S+$)/))}${b.p ? `<div class="prose" data-rise>${b.p.map((p) => `<p>${p}</p>`).join('')}</div>` : ''}${b.list ? `<ul class="ticks" data-rise>${b.list.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}${b.links ? `<div class="chips" data-rise>${b.links.map(([f, l]) => `<a href="${f}">${l}</a>`).join('')}</div>` : ''}</div>
-    ${b.img && has(b.img) ? `<div class="block-img${imgs[b.img].w < 500 ? ' small' : ''}" data-reveal${imgs[b.img].w < 500 ? ` style="max-width:${Math.min(imgs[b.img].w * 1.5, 420)}px"` : ''}>${pic(b.img, b.h)}</div>` : ''}
+  const blocks = (s.blocks ?? []).map((b, i) => {
+    const im = b.img && has(b.img) ? imgs[b.img] : null;
+    return `<section class="pad-s${i % 2 ? ' tint' : ''}">
+  <div class="wrap two${im && i % 2 ? ' flip' : ''}${im ? '' : ' solo'}">
+    <div class="block-copy">${lines(b.h.split(/ (?=\S+$)/))}${b.p ? `<div class="prose" data-rise>${b.p.map((p) => `<p>${p}</p>`).join('')}</div>` : ''}${b.list ? `<ul class="ticks" data-rise>${b.list.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}${b.links ? `<div class="chips" data-rise>${b.links.map(([f, l]) => `<a href="${f}">${l}</a>`).join('')}</div>` : ''}</div>
+    ${im ? `<div class="block-img${im.w < 500 ? ' small' : ''}" data-reveal>${pic(b.img, b.h)}</div>` : ''}
   </div>
-</section>`).join('');
+</section>`;
+  }).join('');
   const others = SERVICES.filter((o) => o !== s).slice(0, 4);
   pages[s.file] = {
     title: `${s.name.replace('&amp;', '&')} | ${site.name}`,
     description: s.blurb,
-    body: `
-<section class="page-hero${(imgs[s.hero]?.w ?? 0) >= 700 ? '' : ' short'}">
-  <div class="wrap">
-    <p class="label" data-hero-in>${s.group ? `${s.group} · ` : ''}Hi-Spec Roofing Systems</p>
-    ${lines(s.title, 'h1', 'page-title')}
-    <div class="page-intro" data-hero-in>
-      <div class="prose">${s.intro.map((p) => `<p>${p}</p>`).join('')}${s.introList ? `<ul class="ticks">${s.introList.map((l) => `<li>${l}</li>`).join('')}</ul>` : ''}</div>
-      <div class="hero-btns">${callBtn('btn')}${quoteBtn()}</div>
-    </div>
-  </div>
-  ${(imgs[s.hero]?.w ?? 0) >= 700 ? `<div class="page-media" data-hero-media><div class="hero-img">${pic(s.hero, s.name, { sizes: '100vw' })}</div></div>` : ''}
-</section>
+    body: `${pageHero({ label: `${s.group ? `${s.group} · ` : ''}Hi-Spec Roofing Systems`, title: s.title, intro: s.intro, introList: s.introList, img: s.hero, alt: s.name })}
 ${blocks}
-${s.gallery ? `<section class="pad"><div class="wrap">${head('Photos', s.gallery.h.split(/ (?=\S+$)/))}${gallery(s.gallery.keys, s.gallery.h)}</div></section>` : ''}
-<section class="pad tint"><div class="wrap">${head('More from Hi-Spec', ['Other', 'services'])}<div class="more">${others.map((o) => `<a class="more-card" href="${o.file}" data-rise><span class="more-img">${pic(o.img, '', { sizes: '25vw' })}</span><b>${o.short}</b><span>${o.blurb}</span></a>`).join('')}</div></div></section>
+${s.gallery ? `<section class="pad-s"><div class="wrap">${head('Photos', s.gallery.h.split(/ (?=\S+$)/))}${gallery(s.gallery.keys, s.gallery.h)}</div></section>` : ''}
+<section class="pad-s tint"><div class="wrap">${head('More from Hi-Spec', ['Other', 'services'])}<div class="more">${others.map((o) => `<a class="more-card" href="${o.file}" data-rise><span class="more-img">${pic(o.img, '', { sizes: '25vw' })}</span><b>${o.short}</b><span>${o.blurb}</span></a>`).join('')}</div></div></section>
 ${cta()}`,
   };
 }
@@ -394,28 +427,25 @@ ${cta()}`,
 pages['projects.html'] = {
   title: `Project images | ${site.name}`,
   description: 'A look at the flat roofs, pitched roofs and refurbishments our team has completed across Fife and Edinburgh.',
-  body: `
-<section class="page-hero short"><div class="wrap"><p class="label" data-hero-in>Project images</p>${lines(['Our', 'work'], 'h1', 'page-title')}<div class="page-intro" data-hero-in><div class="prose"><p>Take a tour of our projects and the work done by our dedicated team.</p></div><div class="hero-btns">${callBtn('btn')}${quoteBtn()}</div></div></div></section>
-<section class="pad" style="padding-top:0"><div class="wrap">${gallery(PROJECTS.map(([k]) => k), 'Hi-Spec Roofing project')}</div></section>
+  body: `${pageHero({ label: 'Project images', title: ['Our', 'work'], intro: ['Take a tour of our projects and the work done by our dedicated team.'] })}
+<section class="pad-s" style="padding-top:0"><div class="wrap">${gallery(PROJECTS.map(([k]) => k), 'Hi-Spec Roofing project')}</div></section>
 ${cta()}`,
 };
 
 pages['community.html'] = {
   title: `Sponsorship projects | ${site.name}`,
   description: 'The local clubs Hi-Spec Roofing Systems Ltd sponsors: Crossgates FC, Duloch FC and Cowdenbeath Bowling Club.',
-  body: `
-<section class="page-hero short"><div class="wrap"><p class="label" data-hero-in>Sponsorship projects</p>${lines(['In the', 'community'], 'h1', 'page-title')}<div class="page-intro" data-hero-in><div class="prose"><p>At Hi-Spec Roofing Systems Ltd, it matters to us to help the local economy and, whenever we can, to support local businesses and the local community. These are the sponsorship projects we are currently involved with.</p></div></div></div></section>
+  body: `${pageHero({ label: 'Sponsorship projects', title: ['In the', 'community'], intro: ['At Hi-Spec Roofing Systems Ltd, it matters to us to help the local economy and, whenever we can, to support local businesses and the local community. These are the sponsorship projects we are currently involved with.'], buttons: false })}
 ${[['Crossgates FC', ['58193593', '58193594']], ['Duloch FC', ['58193595', '58194079']], ['Cowdenbeath Bowling Club', ['58322778', '58194081']]]
-    .map(([n, ks], i) => `<section class="pad${i % 2 ? ' tint' : ''}"><div class="wrap two"><div><span class="num">${String(i + 1).padStart(2, '0')}</span>${lines([n])}</div>${gallery(ks, n)}</div></section>`).join('')}
+    .map(([n, ks], i) => `<section class="pad-s${i % 2 ? '' : ' tint'}"><div class="wrap two"><div><span class="num">${String(i + 1).padStart(2, '0')}</span>${lines(n.split(/ (?=\S+$)/))}</div>${gallery(ks, n)}</div></section>`).join('')}
 ${cta()}`,
 };
 
 pages['contact.html'] = {
   title: `Contact us | ${site.name}`,
   description: `Call ${site.phone} or send an enquiry. Hi-Spec Roofing Systems Ltd, ${site.address.join(', ')}.`,
-  body: `
-<section class="page-hero short"><div class="wrap"><p class="label" data-hero-in>Contact us today</p>${lines(['Get a', 'quote'], 'h1', 'page-title')}<div class="page-intro" data-hero-in><div class="prose"><p>Please enter your contact details and message. We will get back to you as soon as possible. Or call us now.</p></div><div class="hero-btns">${callBtn('btn')}</div></div></div></section>
-<section class="pad" style="padding-top:0">
+  body: `${pageHero({ label: 'Contact us today', title: ['Get a', 'quote'], intro: ['Please enter your contact details and message. We will get back to you as soon as possible. Or call us now.'], buttons: false })}
+<section class="pad-s" style="padding-top:0">
   <div class="wrap two contact">
     <div class="contact-list" data-rise>
       <div><p class="label">Phone</p><a href="tel:${site.phoneIntl}">${site.phone}</a></div>
@@ -437,4 +467,4 @@ for (const [file, p] of Object.entries(pages)) {
   if (/[\u2014\u2013]/.test(html)) throw new Error(`${file} has an em or en dash`);
   await writeFile(`dist/${file}`, html);
 }
-console.log(`Built ${Object.keys(pages).length} pages into dist/`);
+console.log(`Built ${Object.keys(pages).length} pages into dist/ (hero ${HERO_V}, carousel ${CAR_V})`);
