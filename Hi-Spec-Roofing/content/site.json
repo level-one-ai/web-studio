@@ -1,0 +1,14 @@
+{
+  "name": "Hi-Spec Roofing Systems Ltd",
+  "short": "Hi-Spec Roofing",
+  "leadId": "dc7829c7-e280-4fa7-a119-d312370bfb01",
+  "source": "http://www.hispecroofingsystemsltd.co.uk",
+  "phone": "01383 730743",
+  "phoneIntl": "+441383730743",
+  "mobile": "07739 582979",
+  "mobileIntl": "+447739582979",
+  "email": "info@hispecroofingsystemsltd.co.uk",
+  "address": ["50 Broomhead Drive", "Dunfermline", "Fife", "KY12 9DS"],
+  "areas": ["Dunfermline", "Kirkcaldy", "Cowdenbeath", "Glenrothes", "Fife", "Edinburgh", "Glasgow", "Perth"],
+  "formEndpoint": ""
+}
