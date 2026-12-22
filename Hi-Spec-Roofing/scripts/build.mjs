@@ -193,6 +193,7 @@ function layout({ file, title, description, body, home = false, tone = 'light' }
 <meta name="description" content="${esc(description)}">
 <meta name="theme-color" content="#0d0d0d">
 <link rel="icon" href="img/favicon.png">
+<link rel="preload" as="image" href="img/logo-solid.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter-tight-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
 ${home ? `<link rel="preload" as="image" media="(min-aspect-ratio: 1/1)" href="img/hero-w-1600.webp" imagesrcset="img/hero-w-960.webp 960w, img/hero-w-1600.webp 1600w, img/hero-w-2400.webp 2400w" imagesizes="100vw"><link rel="preload" as="image" media="(max-aspect-ratio: 1/1)" href="img/hero-p-1200.webp" imagesrcset="img/hero-p-720.webp 720w, img/hero-p-1200.webp 1200w, img/hero-p-1600.webp 1600w" imagesizes="100vw">` : ''}
@@ -200,10 +201,11 @@ ${home ? `<link rel="preload" as="image" media="(min-aspect-ratio: 1/1)" href="i
   // Loading screen on the first visit; the same sheet covers the page and lifts again between pages.
   (function () { var h = document.documentElement, s = sessionStorage; h.classList.add('js');
     var nav = false, seen = false; try { nav = s.getItem('hs-nav'); seen = s.getItem('hs-seen'); s.removeItem('hs-nav'); } catch (e) {}
-    if (nav) h.classList.add('no-loader'); else if (seen) h.classList.add('ld-done'); if (/shot/.test(location.search)) h.classList.add('ld-done', 'shot'); })();
+    if (nav) h.classList.add('ld-done', 'pt-arrive'); else if (seen) h.classList.add('ld-done'); if (/shot/.test(location.search)) h.classList.add('ld-done', 'shot'); })();
 </script>
 </head>
 <body>
+<div id="pt" aria-hidden="true"><div class="pt-half pt-a"><span class="pt-logo"></span></div><div class="pt-half pt-b"><span class="pt-logo"></span></div></div>
 <div id="loader" aria-hidden="true">
   <div class="ld-sheet"></div>
   <div class="ld-box"><div class="ld-mark"></div><div class="ld-name">Hi-Spec Roofing Systems</div><div class="ld-count">001</div><div class="ld-bar"><i></i></div></div>

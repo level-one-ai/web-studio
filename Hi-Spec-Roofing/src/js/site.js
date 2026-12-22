@@ -38,14 +38,30 @@
     var called = false, fin = function () { if (!called) { called = true; cb(); } };
     i.decode().then(fin, fin); setTimeout(fin, 1200);
   }
-  if (h.classList.contains('ld-done')) go();
-  else if (h.classList.contains('no-loader')) requestAnimationFrame(function () { requestAnimationFrame(lift); });
+  // page change: two white halves come in from the top-right and bottom-left corners. Each carries half of
+  // the logo, so the logo is whole when they meet. On the new page the logo fades and the halves part.
+  var pt = $('#pt');
+  function arrive() {
+    var opened = false, open = function () {
+      if (opened) return; opened = true;
+      h.classList.add('pt-fade');
+      setTimeout(function () { h.classList.add('pt-open'); setTimeout(go, 250); }, reduce ? 0 : 380);
+      setTimeout(function () { h.classList.remove('pt-arrive', 'pt-fade', 'pt-open'); }, reduce ? 50 : 1500);
+    };
+    var imgs = $$('main img').filter(function (i) { var r = i.getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }).slice(0, 4);
+    Promise.all(imgs.map(function (i) { return i.decode ? i.decode().catch(function () {}) : null; })).then(function () { setTimeout(open, 120); });
+    setTimeout(open, 1800); // never hold the page
+  }
+  if (h.classList.contains('pt-arrive')) arrive();
+  else if (h.classList.contains('ld-done')) go();
   else {
     store('hs-seen', '1');
-    counter($('.ld-count', loader), function () { heroReady(function () { h.classList.add('ld-hide'); setTimeout(lift, reduce ? 0 : 320); }); });
+    // the logo draws in first, then the counter runs
+    setTimeout(function () {
+      counter($('.ld-count', loader), function () { heroReady(function () { h.classList.add('ld-hide'); setTimeout(lift, reduce ? 0 : 320); }); });
+    }, reduce ? 0 : 950);
   }
 
-  // page changes: the black sheet rises over the page, the next page opens from under it
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]');
     if (!a || e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || a.target === '_blank') return;
@@ -57,15 +73,13 @@
       if (t) { e.preventDefault(); closeMenu(); t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' }); }
       return;
     }
-    if (reduce) return;
+    if (reduce || !pt) return;
     e.preventDefault();
     store('hs-nav', '1');
-    h.classList.add('no-loader', 'ld-drop');
-    h.classList.remove('ld-done');
-    requestAnimationFrame(function () { requestAnimationFrame(function () { h.classList.remove('ld-drop'); h.classList.add('ld-cover'); }); });
-    setTimeout(function () { location.href = href; }, 720);
+    h.classList.add('pt-shut');
+    setTimeout(function () { location.href = href; }, 700);
   });
-  addEventListener('pageshow', function (e) { if (e.persisted) { h.classList.remove('ld-cover', 'ld-drop', 'no-loader'); h.classList.add('ld-done', 'go'); } });
+  addEventListener('pageshow', function (e) { if (e.persisted) { h.classList.remove('pt-shut', 'pt-arrive', 'pt-fade', 'pt-open'); h.classList.add('ld-done', 'go'); } });
 
   /* ---------- rise, line reveals, photo unmask, counters ---------- */
   function count(el) {
