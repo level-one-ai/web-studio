@@ -312,7 +312,6 @@ const hero = (k = HERO_IMG, t = HERO_T) => `
     <h1 class="hero-title" aria-label="Hi-Spec Roofing Systems"><span class="hr" aria-hidden="true"><span class="hr-in">ROOFING</span></span><span class="hs" aria-hidden="true">Systems</span></h1>
     <div class="hero-side">
       <p>Flat, pitched and green roofing across Fife, Edinburgh and beyond. Warranties up to 20 years.</p>
-      <div class="hero-btns">${callBtn('btn')}${quoteBtn('btn ghost')}</div>
     </div>
   </div>
 </section>`;
