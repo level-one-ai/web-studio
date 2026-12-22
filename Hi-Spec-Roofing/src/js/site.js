@@ -108,7 +108,7 @@
     var ridgeY = oy + ridge * ih * s;
     hb.style.fontSize = '100px';
     var fs = 100 * (W * (tall ? .92 : .62)) / hb.getBoundingClientRect().width;
-    var hide = tall ? .32 : .2, headH = head.offsetHeight + 6, cap = fs * .72, top = ridgeY - cap * (1 - hide) - fs * .1;
+    var hide = tall ? (W < 700 ? .14 : .3) : .2, headH = head.offsetHeight + 6, cap = fs * .72, top = ridgeY - cap * (1 - hide) - fs * .1;
     if (top < headH) { fs = fs * Math.max(.55, (ridgeY - headH) / (cap * (1 - hide) + fs * .1)); cap = fs * .72; top = ridgeY - cap * (1 - hide) - fs * .1; }
     hb.style.fontSize = fs + 'px';
     hb.parentElement.style.top = top + 'px';

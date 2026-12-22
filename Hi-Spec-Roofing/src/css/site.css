@@ -112,7 +112,7 @@ ul, ol { padding: 0; list-style: none; }
 .hr-in { display: block; font: 800 1em/.82 var(--display); letter-spacing: -.05em; white-space: nowrap; text-shadow: 0 2px 6px rgba(0,0,0,.3), 0 12px 40px rgba(0,0,0,.45); }
 .hs { position: absolute; right: -.05em; bottom: -.62em; font: 400 .46em/1 'Allura', cursive; letter-spacing: 0; padding: .1em .2em .2em .1em; transform: rotate(-6deg); text-shadow: 0 2px 4px rgba(0,0,0,.5), 0 8px 30px rgba(0,0,0,.6); }
 .hero-side { display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: end; justify-content: space-between; margin-top: clamp(14px, 2.4vh, 26px); }
-.hero-side p { max-width: 30ch; font-size: clamp(18px, 1.75vw, 26px); line-height: 1.35; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.45), 0 2px 18px rgba(0,0,0,.45); }
+.hero-side p { max-width: 34ch; font-size: clamp(16px, 1.3vw, 20px); line-height: 1.4; font-weight: 500; text-shadow: 0 1px 3px rgba(0,0,0,.45), 0 2px 18px rgba(0,0,0,.45); }
 .hero-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .hero .btn { background: #fff; color: var(--ink); border-color: #fff; }
 .hero .btn.ghost { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.7); backdrop-filter: blur(6px); }
@@ -133,9 +133,9 @@ ul, ol { padding: 0; list-style: none; }
 
 
 /* hero lettering: four looks Dean is choosing between (hx-1 to hx-4), after his mock-up */
-.hero-title { margin-bottom: .16em; }
+.hero-title { margin-bottom: .34em; }
 .hero-side { margin-top: 4px; }
-.hs { right: -.62em !important; bottom: -.3em !important; top: auto !important; }
+.hs { left: calc(100% - .2em) !important; right: auto !important; bottom: -.16em !important; top: auto !important; transform: rotate(-4deg) !important; transform-origin: left bottom; padding: .1em .15em .2em 0 !important; white-space: nowrap; }
 .hb { filter: drop-shadow(0 2px 3px rgba(10,30,60,.25)) drop-shadow(0 16px 40px rgba(10,30,60,.35)); text-shadow: none; }
 .hr { overflow: visible; }
 .hr-in { filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)) drop-shadow(0 12px 34px rgba(0,0,0,.45)); text-shadow: none; }
@@ -155,7 +155,7 @@ ul, ol { padding: 0; list-style: none; }
 .hx-4 .hb { filter: drop-shadow(0 0 22px rgba(255,255,255,.35)) drop-shadow(0 16px 40px rgba(10,30,60,.35)); }
 .hx-4 .hr-in { font-weight: 800; background-image: linear-gradient(90deg, #fff 0%, #fff 55%, rgba(255,255,255,.72) 100%); }
 .hero-title { font-size: min(12vw, 17vh, 220px) !important; }
-@media (max-width: 700px) { .hero-title { font-size: 17vw !important; } .hs { right: -.5em !important; bottom: -.42em !important; font-size: .62em; } }
+@media (max-width: 700px) { .hero-title { font-size: 16vw !important; } .hs { font-size: .56em; } }
 
 /* marquee of services with photos (reference video) */
 .marquee { overflow: hidden; padding: clamp(28px, 4vw, 52px) 0; border-bottom: 1px solid var(--line); }
@@ -388,7 +388,7 @@ ul, ol { padding: 0; list-style: none; }
 @media (max-width: 700px) {
   .hero-front { padding-bottom: 112px; }
   .hero-title, .ht-3 .hero-title { font-size: 21vw; }
-  .hero-side p { max-width: 30ch; font-size: 18px; }
+  .hero-side p { max-width: 32ch; font-size: 15.5px; }
 }
 
 /* screenshots for Dean (?shot): the end state, no motion */
