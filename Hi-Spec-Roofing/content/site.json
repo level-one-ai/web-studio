@@ -8,7 +8,23 @@
   "mobile": "07739 582979",
   "mobileIntl": "+447739582979",
   "email": "info@hispecroofingsystemsltd.co.uk",
-  "address": ["50 Broomhead Drive", "Dunfermline", "Fife", "KY12 9DS"],
-  "areas": ["Dunfermline", "Kirkcaldy", "Cowdenbeath", "Glenrothes", "Fife", "Edinburgh", "Glasgow", "Perth"],
-  "formEndpoint": ""
+  "address": [
+    "50 Broomhead Drive",
+    "Dunfermline",
+    "Fife",
+    "KY12 9DS"
+  ],
+  "areas": [
+    "Dunfermline",
+    "Kirkcaldy",
+    "Cowdenbeath",
+    "Glenrothes",
+    "Fife",
+    "Edinburgh",
+    "Glasgow",
+    "Perth"
+  ],
+  "formEndpoint": "",
+  "hero": "1",
+  "carousel": "d"
 }
