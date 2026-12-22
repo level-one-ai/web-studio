@@ -1,18 +1,19 @@
 // Builds the Hi-Spec Roofing Systems Ltd website into dist/: one layout, a home page and a page per service.
 // Content: content/site.json (details), content/images.json (their own photos, copied from their current
 // site). Every word below comes from their current website.
-// HERO=1..4 and CAROUSEL=a..d pick the home page's hero and carousel style. PREVIEWS=1 also writes
+// site.json heroImg (a..d) and carousel (a..d) pick the hero picture and carousel style. PREVIEWS=1 also writes
 // preview-hero-N.html and preview-carousel-X.html so Dean can compare them.
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 
 const site = JSON.parse(await readFile('content/site.json', 'utf8'));
 const imgs = existsSync('content/images.json') ? JSON.parse(await readFile('content/images.json', 'utf8')) : {};
-const HERO_V = site.hero ?? process.env.HERO ?? '1';
+const HERO_IMG = process.env.HERO_IMG ?? site.heroImg ?? 'c';
 const CAR_V = site.carousel ?? process.env.CAROUSEL ?? 'a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const HERO = { src: 'img/hero-1600.webp', srcset: 'img/hero-960.webp 960w, img/hero-1600.webp 1600w, img/hero-2400.webp 2400w', w: 2400, h: 1355 };
+const heroSet = (k, fg = '') => ({ src: `img/hero-${k}${fg}-1600.webp`, srcset: `img/hero-${k}${fg}-960.webp 960w, img/hero-${k}${fg}-1600.webp 1600w, img/hero-${k}${fg}-2400.webp 2400w` });
+const HERO = { ...heroSet(HERO_IMG), w: 2400, h: 1355 };
 const has = (k) => Boolean(imgs[k]);
 const pic = (k, alt, { eager = false, sizes = '(max-width: 860px) 100vw, 50vw', cls = '' } = {}) => {
   const i = k === 'hero' ? HERO : imgs[k];
@@ -193,7 +194,7 @@ function layout({ file, title, description, body, home = false, tone = 'light' }
 <link rel="icon" href="img/favicon.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter-tight-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
-${home ? `<link rel="preload" as="image" href="img/hero-1600.webp" imagesrcset="${HERO.srcset}" imagesizes="100vw">` : ''}
+${home ? `<link rel="preload" as="image" href="${HERO.src}" imagesrcset="${HERO.srcset}" imagesizes="100vw">` : ''}
 <script>
   // Loading screen on the first visit; the same sheet covers the page and lifts again between pages.
   (function () { var h = document.documentElement, s = sessionStorage; h.classList.add('js');
@@ -208,10 +209,12 @@ ${home ? `<link rel="preload" as="image" href="img/hero-1600.webp" imagesrcset="
 </div>
 <header class="head" id="head" data-tone="${tone}">
   <div class="wrap">
-    <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><span class="brand-mark"></span><span class="brand-name">Hi-Spec<b>Roofing Systems Ltd</b></span></a>
-    <nav class="nav" aria-label="Main">${nav}</nav>
-    ${callBtn('btn sm call')}
-    <button class="menu-btn" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+    <div class="bar">
+      <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><span class="brand-chip"><span class="brand-mark"></span></span><span class="brand-name">Hi-Spec<b>Roofing Systems</b></span></a>
+      <nav class="nav" aria-label="Main">${nav}</nav>
+      <a class="call" href="tel:${site.phoneIntl}"><span class="call-ico">${phoneIcon}</span><span class="call-txt"><small>Call us</small>${site.phone}</span></a>
+      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
+    </div>
   </div>
 </header>
 <div class="drawer" aria-hidden="true"><nav>${drawer}</nav><div class="drawer-foot">${callBtn('btn')}<a class="label" href="tel:${site.mobileIntl}">Mobile ${site.mobile}</a><a class="label" href="mailto:${site.email}">${site.email}</a></div></div>
@@ -265,9 +268,9 @@ const carousel = (list, v = CAR_V, label = 'Project photos') => {
 const gallery = (keys, label) => `<div class="gal">${keys.filter(has).map((k, i) => `<figure class="gal-item" data-rise>${pic(k, `${label} ${i + 1}`)}</figure>`).join('')}</div>`;
 
 const badges = `<div class="badges">
-  <div class="badge" data-rise><b>CORC</b><span>Approved member of the Confederation of Roofing Contractors</span></div>
-  <div class="badge" data-rise><b>Fatra</b><span>Approved installer of Fatra single ply and green roof systems</span></div>
-  <div class="badge" data-rise><b>MyBuilder</b><span>Online comments and referrals from our customers</span></div>
+  <div class="badge" data-rise><b>CORC</b><span>Confederation of Roofing Contractors member</span></div>
+  <div class="badge" data-rise><b>Fatra</b><span>Approved single ply and green roof installer</span></div>
+  <div class="badge" data-rise><b>MyBuilder</b><span>Reviews and referrals from our customers</span></div>
 </div>`;
 
 const form = () => `<form class="form" id="enquiry" data-endpoint="${esc(site.formEndpoint)}" novalidate>
@@ -282,27 +285,52 @@ const form = () => `<form class="form" id="enquiry" data-endpoint="${esc(site.fo
 </form>`;
 
 /* ---------------- hero: HI-SPEC ROOFING over the roofer, four ways in ---------------- */
-const HERO_TONE = { 1: 'dark', 2: 'dark', 3: 'light', 4: 'dark' };
+const TAGS = {
+  'flat-roofing.html': 'Single ply, liquid plastic and felt, for homes and industrial buildings.',
+  'pitched-roofing.html': 'Slate, clay and concrete tiles for new builds and re-roofs.',
+  'mechanically-fastened.html': 'Reinforced single ply, fixed for warm or cold roofs.',
+  'fully-adhered.html': '20 and 25 year system warranties through CORC.',
+  'green-roofs.html': 'Living roofs, installed with Fatra.',
+  'roof-finishes.html': 'PVC standing seam, ballasted and paved finishes.',
+  'rainwater.html': 'Gutters and downpipes, in most colours.',
+  'roofline.html': 'Fascias, soffits, bargeboards and dry verge.',
+  'planning-advice.html': 'Architect and planning help from the very first stage.',
+};
+
+/* ---------------- hero: HI-SPEC sits in the sky behind the cottage, ROOFING in front, Systems written on ---------------- */
 const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
-const hero = (v) => `
-<section class="hero hv-${v}" data-hero>
-  <div class="hero-media"><div class="hero-img">${pic('hero', 'A Hi-Spec roofer fixing slates on a Scottish stone house', { eager: true, sizes: '100vw' })}</div><div class="hero-shade"></div></div>
-  <div class="wrap hero-content">
-    <p class="label hero-eyebrow">Dunfermline, Fife · Approved roofing specialists</p>
-    <h1 class="hero-title" aria-label="HI-SPEC ROOFING"><span class="hl hl-1"><span class="hw" aria-hidden="true">${chars('HI-SPEC')}</span></span><span class="hl hl-2"><span class="hw" aria-hidden="true">${chars('ROOFING')}</span></span></h1>
+const HEROIMG = (k) => `<img class="hero-pic" src="${heroSet(k).src}" srcset="${heroSet(k).srcset}" sizes="100vw" width="2400" height="1355" alt="" fetchpriority="high">`;
+const FGIMG = (k) => `<img class="hero-cut" src="${heroSet(k, '-fg').src}" srcset="${heroSet(k, '-fg').srcset}" sizes="100vw" width="2400" height="1355" alt="">`;
+const hero = (k = HERO_IMG) => `
+<section class="hero" data-hero style="${{ a: '--hb-top:10%;--hb-top-m:19%', b: '--hb-top:13%;--hb-top-m:22%', c: '--hb-top:16.5%;--hb-top-m:26%', d: '--hb-top:17.5%;--hb-top-m:27%' }[k]}">
+  <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a stone cottage on a sunny day">
+    <div class="hero-layer hero-bg">${HEROIMG(k)}</div>
+    <div class="hero-back" aria-hidden="true"><span class="hb">${chars('HI-SPEC')}</span></div>
+    <div class="hero-layer hero-fg">${FGIMG(k)}</div>
+    <div class="hero-shade"></div>
+  </div>
+  <div class="wrap hero-front">
+    <h1 class="hero-title" aria-label="Hi-Spec Roofing Systems"><span class="hr" aria-hidden="true"><span class="hr-in">ROOFING</span></span><span class="hs" aria-hidden="true">Systems</span></h1>
     <div class="hero-side">
-      <p>Flat, pitched and green roofing, rainwater and roofline across Fife, Edinburgh, Glasgow and Perth, with system warranties up to 20 years.</p>
+      <p>Flat, pitched and green roofing across Fife, Edinburgh and beyond. Warranties up to 20 years.</p>
       <div class="hero-btns">${callBtn('btn')}${quoteBtn('btn ghost')}</div>
     </div>
   </div>
-  <a class="hero-scroll" href="#about" aria-label="Scroll down"><span>Scroll</span><i></i></a>
 </section>`;
 
 /* ---------------- pages ---------------- */
 const pages = {};
 
-const homeBody = (v, cv) => `
-${hero(v)}
+pages['index.html'] = {
+  title: `${site.name} | Flat and pitched roofing in Dunfermline, Fife and Edinburgh`,
+  description: 'Approved flat roofing and pitched roofing specialists in Dunfermline. Single ply, liquid plastic, slate, tiles, green roofs, rainwater and roofline, with system warranties up to 20 years.',
+  home: true,
+  tone: 'dark',
+  body: homeBody(),
+};
+
+function homeBody(k = HERO_IMG) { return `
+${hero(k)}
 
 ${marquee()}
 
@@ -310,17 +338,7 @@ ${marquee()}
   <div class="wrap grid-sec">
     ${head('Twelve years and counting', ['About', 'us'])}
     <div class="sec-body">
-      <div class="about">
-        <div class="prose lead" data-rise>
-          <p>Hi-Spec Roofing Systems Ltd enters its twelfth year as a registered company, and its fourth with a new business partner and as a limited company.</p>
-          <p>It is more important now than ever for a business like ours to show the credibility behind our products and services. At Hi-Spec Roofing Systems Ltd, credibility is paramount and comes as standard. Our online comments and referrals are a good measure of what we have achieved so far.</p>
-        </div>
-        <div class="prose" data-rise>
-          <p>Our highly skilled and qualified team carry full employer’s and public liability insurance, giving every client peace of mind when we work on their home.</p>
-          <p>Our credibility comes from our approved installer status with manufacturers, insurance response networks and national roofing associations. This network lets us offer 15 and 20 year roofing system warranties, backed by 10 and 20 year workmanship and insolvency insurance.</p>
-          <p>We move with the industry and are always learning new products and technologies. Our 70 years of combined roofing knowledge and on-site experience make us a reliable choice for the best advice and a good experience.</p>
-        </div>
-      </div>
+      <p class="prose lead" data-rise>A registered roofing company for twelve years, and now a limited company. Our qualified team is fully insured and approved by manufacturers and national roofing associations, so every roof comes with a proper warranty.</p>
       <div class="stats">
         <div class="stat" data-rise><b data-count="12">12</b><span class="label">Years as a registered company</span></div>
         <div class="stat" data-rise><b data-count="70">70</b><span class="label">Years of combined knowledge</span></div>
@@ -333,13 +351,13 @@ ${marquee()}
 
 <section class="pad tint" id="services">
   <div class="wrap grid-sec">
-    <div class="sec-head"><p class="label" data-rise>From industrial buildings to garages</p>${lines(['Our', 'services'])}<p class="prose intro" data-rise>As one of the country’s leading approved flat roofing specialists with over 30 years’ experience, our commercial, domestic and refurbishment designs are of the highest quality and specification, with system guarantees of up to 20 years and a life expectancy of over 35 years.</p><a class="btn sm" href="contact.html#enquiry" data-rise>Get a quote ${arrow}</a></div>
+    <div class="sec-head"><p class="label" data-rise>From garages to industrial buildings</p>${lines(['Our', 'services'])}<a class="btn sm" href="contact.html#enquiry" data-rise>Get a quote ${arrow}</a></div>
     <div class="sec-body">
       <ol class="svc-list">
         ${SERVICES.map((s, i) => `<li class="svc" data-rise><a href="${s.file}">
           <span class="num">${String(i + 1).padStart(2, '0')}</span>
           <span class="svc-name">${s.short}</span>
-          <span class="svc-blurb">${s.blurb}</span>
+          <span class="svc-blurb">${TAGS[s.file] ?? s.blurb}</span>
           <span class="svc-img">${pic(s.img, '', { sizes: '160px' })}</span>
           <span class="svc-go">${arrow}</span>
         </a></li>`).join('')}
@@ -350,7 +368,7 @@ ${marquee()}
 
 <section class="pad projects" id="projects">
   <div class="wrap split-head">${head('Take a look at our work', ['Recent', 'projects'])}<a class="arrow-link" href="projects.html" data-rise>All projects ${arrow}</a></div>
-  ${carousel(PROJECTS.slice(0, 14), cv)}
+  ${carousel(PROJECTS.slice(0, 14), CAR_V)}
 </section>
 
 <section class="pad tint">
@@ -358,31 +376,14 @@ ${marquee()}
     ${head('Warranties you can lean on', ['Approved', 'installer'])}
     <div class="sec-body">
       ${badges}
-      <ul class="ticks cols" data-rise>
-        <li>15 and 20 year roofing system warranties, with 10 and 20 year workmanship and insolvency insurance</li>
-        <li>Liquid plastic roofs guaranteed for 10, 15, 20 or 25 years</li>
-        <li>Slate with 30, 50, 75 and 100 year system warranties</li>
-        <li>Full employer’s and public liability insurance</li>
-      </ul>
       <div class="areas-row"><p class="label">Areas we cover</p><ul class="areas">${site.areas.map((a) => `<li data-rise>${a}</li>`).join('')}</ul></div>
     </div>
   </div>
 </section>
 
-${cta()}`;
+${cta()}`; }
 
-pages['index.html'] = {
-  title: `${site.name} | Flat and pitched roofing in Dunfermline, Fife and Edinburgh`,
-  description: 'Approved flat roofing and pitched roofing specialists in Dunfermline. Single ply, liquid plastic, slate, tiles, green roofs, rainwater and roofline, with system warranties up to 20 years.',
-  home: true,
-  tone: HERO_TONE[HERO_V],
-  body: homeBody(HERO_V, CAR_V),
-};
-
-if (process.env.PREVIEWS) {
-  for (const v of ['1', '2', '3', '4']) pages[`preview-hero-${v}.html`] = { ...pages['index.html'], title: `Hero option ${v}`, tone: HERO_TONE[v], body: homeBody(v, CAR_V) };
-  for (const v of ['a', 'b', 'c', 'd']) pages[`preview-carousel-${v}.html`] = { ...pages['index.html'], title: `Carousel option ${v.toUpperCase()}`, body: homeBody(HERO_V, v) };
-}
+if (process.env.PREVIEWS) for (const k of ['a', 'b', 'c', 'd']) pages[`preview-hero-${k}.html`] = { ...pages['index.html'], title: `Hero picture ${k.toUpperCase()}`, body: homeBody(k) };
 
 const pageHero = ({ label, title, intro, introList, img, alt, buttons = true }) => {
   const big = img && (imgs[img]?.w ?? 0) >= 700;
@@ -467,4 +468,4 @@ for (const [file, p] of Object.entries(pages)) {
   if (/[\u2014\u2013]/.test(html)) throw new Error(`${file} has an em or en dash`);
   await writeFile(`dist/${file}`, html);
 }
-console.log(`Built ${Object.keys(pages).length} pages into dist/ (hero ${HERO_V}, carousel ${CAR_V})`);
+console.log(`Built ${Object.keys(pages).length} pages into dist/ (hero picture ${HERO_IMG}, carousel ${CAR_V})`);

@@ -96,7 +96,7 @@
 
   /* ---------- things that move: header, hero, service words, carousels ---------- */
   var head = $('#head'), lastY = scrollY;
-  var hero = $('[data-hero]'), heroImg = hero && $('.hero-img', hero), heroContent = hero && $('.hero-content', hero);
+  var hero = $('[data-hero]'), heroBg = hero && $('.hero-bg', hero), heroFg = hero && $('.hero-fg', hero), heroBack = hero && $('.hero-back', hero), heroContent = hero && $('.hero-front', hero);
   var loops = [];
   function loop(track, speed, scrollLinked) {
     var o = { track: track, x: 0, speed: speed, paused: false, scroll: scrollLinked, box: track.parentElement };
@@ -126,7 +126,10 @@
     if (!reduce) {
       if (hero && h.classList.contains('go')) {
         var p = clamp(y / (hero.offsetHeight || vh));
-        if (heroImg) heroImg.style.transform = 'translate3d(0,' + p * 18 + '%,0)';
+        // depth: the photo drifts, HI-SPEC sinks down behind the roof
+        if (heroBg) heroBg.style.transform = 'translate3d(0,' + p * 6 + '%,0)';
+        if (heroBack) heroBack.style.transform = 'translate3d(0,' + p * 30 + '%,0)';
+        if (heroFg) heroFg.style.transform = 'translate3d(0,' + p * 6 + '%,0)';
         if (heroContent) { heroContent.style.transform = 'translate3d(0,' + p * -12 + '%,0)'; heroContent.style.opacity = 1 - p * 1.2; }
       }
       loops.forEach(function (o) {
