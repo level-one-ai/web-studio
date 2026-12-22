@@ -107,9 +107,9 @@
     var s = Math.max(W / iw, H / ih), oy = (H - ih * s) * (tall ? .42 : 0);
     var ridgeY = oy + ridge * ih * s;
     hb.style.fontSize = '100px';
-    var fs = 100 * (W * (tall ? .94 : .9)) / hb.getBoundingClientRect().width;
-    var headH = head.offsetHeight + 6, cap = fs * .72, top = ridgeY - cap * .62 - fs * .1;
-    if (top < headH) { fs = fs * Math.max(.55, (ridgeY - headH) / (cap * .62 + fs * .1)); cap = fs * .72; top = ridgeY - cap * .62 - fs * .1; }
+    var fs = 100 * (W * (tall ? .92 : .62)) / hb.getBoundingClientRect().width;
+    var hide = tall ? .32 : .2, headH = head.offsetHeight + 6, cap = fs * .72, top = ridgeY - cap * (1 - hide) - fs * .1;
+    if (top < headH) { fs = fs * Math.max(.55, (ridgeY - headH) / (cap * (1 - hide) + fs * .1)); cap = fs * .72; top = ridgeY - cap * (1 - hide) - fs * .1; }
     hb.style.fontSize = fs + 'px';
     hb.parentElement.style.top = top + 'px';
   }

@@ -9,7 +9,7 @@ import { existsSync } from 'node:fs';
 const site = JSON.parse(await readFile('content/site.json', 'utf8'));
 const imgs = existsSync('content/images.json') ? JSON.parse(await readFile('content/images.json', 'utf8')) : {};
 const HERO_IMG = process.env.HERO_IMG ?? site.heroImg ?? 'c';
-const HERO_T = site.heroType ?? '1';
+const HERO_T = site.heroFx ?? '1';
 const CAR_V = site.carousel ?? process.env.CAROUSEL ?? 'a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -301,7 +301,7 @@ const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c
 // wide picture for laptops and landscape tablets, tall picture for phones, portrait tablets and the Fold
 const HPIC = (fg = '') => `<picture><source media="(max-aspect-ratio: 1/1)" srcset="img/hero-p${fg}-720.webp 720w, img/hero-p${fg}-1200.webp 1200w, img/hero-p${fg}-1600.webp 1600w" sizes="100vw"><img class="${fg ? 'hero-cut' : 'hero-pic'}" src="img/hero-w${fg}-1600.webp" srcset="img/hero-w${fg}-960.webp 960w, img/hero-w${fg}-1600.webp 1600w, img/hero-w${fg}-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt=""${fg ? '' : ' fetchpriority="high"'}></picture>`;
 const hero = (k = HERO_IMG, t = HERO_T) => `
-<section class="hero ht-${t}" data-hero data-ridge-w="${site.heroRidge?.w ?? .45}" data-ridge-p="${site.heroRidge?.p ?? .45}">
+<section class="hero hx-${t}" data-hero data-ridge-w="${site.heroRidge?.w ?? .45}" data-ridge-p="${site.heroRidge?.p ?? .45}">
   <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a Highland stone cottage on a sunny day">
     <div class="hero-layer hero-bg">${HPIC()}</div>
     <div class="hero-back" aria-hidden="true"><span class="hb">${chars('HI-SPEC')}</span></div>
