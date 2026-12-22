@@ -98,6 +98,22 @@
   var head = $('#head'), lastY = scrollY;
   var hero = $('[data-hero]'), heroBg = hero && $('.hero-bg', hero), heroFg = hero && $('.hero-fg', hero), heroBack = hero && $('.hero-back', hero), heroContent = hero && $('.hero-front', hero);
   var loops = [];
+  var hb = hero && $('.hb', hero), heroPic = hero && $('.hero-pic', hero);
+  function placeHiSpec() {
+    if (!hb || !heroPic || !heroPic.naturalWidth) return;
+    var W = hero.clientWidth, H = hero.clientHeight, iw = heroPic.naturalWidth, ih = heroPic.naturalHeight;
+    var tall = matchMedia('(max-aspect-ratio: 1/1)').matches;
+    var ridge = Number(hero.getAttribute(tall ? 'data-ridge-p' : 'data-ridge-w'));
+    var s = Math.max(W / iw, H / ih), oy = (H - ih * s) * (tall ? .42 : 0);
+    var ridgeY = oy + ridge * ih * s;
+    hb.style.fontSize = '100px';
+    var fs = 100 * (W * (tall ? .94 : .9)) / hb.getBoundingClientRect().width;
+    var headH = head.offsetHeight + 6, cap = fs * .72, top = ridgeY - cap * .62 - fs * .1;
+    if (top < headH) { fs = fs * Math.max(.55, (ridgeY - headH) / (cap * .62 + fs * .1)); cap = fs * .72; top = ridgeY - cap * .62 - fs * .1; }
+    hb.style.fontSize = fs + 'px';
+    hb.parentElement.style.top = top + 'px';
+  }
+  if (heroPic) { if (heroPic.complete) placeHiSpec(); heroPic.addEventListener('load', placeHiSpec); addEventListener('resize', placeHiSpec); if (document.fonts) document.fonts.ready.then(placeHiSpec); }
   function loop(track, speed, scrollLinked) {
     var o = { track: track, x: 0, speed: speed, paused: false, scroll: scrollLinked, box: track.parentElement };
     var box = o.box;
@@ -120,8 +136,6 @@
     var dt = Math.min(64, t - t0); t0 = t;
     var y = scrollY, vh = innerHeight;
     head.classList.toggle('solid', y > 30);
-    head.classList.toggle('hide', y > 500 && y > lastY + 2 && !h.classList.contains('menu-open'));
-    if (y < lastY - 2) head.classList.remove('hide');
     lastY = y;
     if (!reduce) {
       if (hero && h.classList.contains('go')) {

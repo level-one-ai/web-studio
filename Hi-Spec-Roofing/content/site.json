@@ -27,5 +27,9 @@
   "formEndpoint": "",
   "carousel": "d",
   "heroImg": "e",
-  "heroType": "3"
+  "heroType": "3",
+  "heroRidge": {
+    "w": 0.3617,
+    "p": 0.3935
+  }
 }

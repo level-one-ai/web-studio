@@ -195,7 +195,7 @@ function layout({ file, title, description, body, home = false, tone = 'light' }
 <link rel="icon" href="img/favicon.png">
 <link rel="preload" as="font" type="font/woff2" href="fonts/inter-tight-latin-wght-normal.woff2" crossorigin>
 <link rel="stylesheet" href="css/site.css">
-${home ? `<link rel="preload" as="image" href="${HERO.src}" imagesrcset="${HERO.srcset}" imagesizes="100vw">` : ''}
+${home ? `<link rel="preload" as="image" media="(min-aspect-ratio: 1/1)" href="img/hero-w-1600.webp" imagesrcset="img/hero-w-960.webp 960w, img/hero-w-1600.webp 1600w, img/hero-w-2400.webp 2400w" imagesizes="100vw"><link rel="preload" as="image" media="(max-aspect-ratio: 1/1)" href="img/hero-p-1200.webp" imagesrcset="img/hero-p-720.webp 720w, img/hero-p-1200.webp 1200w, img/hero-p-1600.webp 1600w" imagesizes="100vw">` : ''}
 <script>
   // Loading screen on the first visit; the same sheet covers the page and lifts again between pages.
   (function () { var h = document.documentElement, s = sessionStorage; h.classList.add('js');
@@ -298,14 +298,14 @@ const TAGS = {
 
 /* ---------------- hero: HI-SPEC sits in the sky behind the cottage, ROOFING in front, Systems written on ---------------- */
 const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
-const HEROIMG = (k) => `<img class="hero-pic" src="${heroSet(k).src}" srcset="${heroSet(k).srcset}" sizes="100vw" width="2400" height="1341" alt="" fetchpriority="high">`;
-const FGIMG = (k) => `<img class="hero-cut" src="${heroSet(k, '-fg').src}" srcset="${heroSet(k, '-fg').srcset}" sizes="100vw" width="2400" height="1341" alt="">`;
+// wide picture for laptops and landscape tablets, tall picture for phones, portrait tablets and the Fold
+const HPIC = (fg = '') => `<picture><source media="(max-aspect-ratio: 1/1)" srcset="img/hero-p${fg}-720.webp 720w, img/hero-p${fg}-1200.webp 1200w, img/hero-p${fg}-1600.webp 1600w" sizes="100vw"><img class="${fg ? 'hero-cut' : 'hero-pic'}" src="img/hero-w${fg}-1600.webp" srcset="img/hero-w${fg}-960.webp 960w, img/hero-w${fg}-1600.webp 1600w, img/hero-w${fg}-2400.webp 2400w" sizes="100vw" width="2400" height="1350" alt=""${fg ? '' : ' fetchpriority="high"'}></picture>`;
 const hero = (k = HERO_IMG, t = HERO_T) => `
-<section class="hero ht-${t}" data-hero style="${{ e: '--hb-top:9.5%;--hb-top-m:20.5%' }[k] ?? ''}">
+<section class="hero ht-${t}" data-hero data-ridge-w="${site.heroRidge?.w ?? .45}" data-ridge-p="${site.heroRidge?.p ?? .45}">
   <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a Highland stone cottage on a sunny day">
-    <div class="hero-layer hero-bg">${HEROIMG(k)}</div>
+    <div class="hero-layer hero-bg">${HPIC()}</div>
     <div class="hero-back" aria-hidden="true"><span class="hb">${chars('HI-SPEC')}</span></div>
-    <div class="hero-layer hero-fg">${FGIMG(k)}</div>
+    <div class="hero-layer hero-fg">${HPIC('-fg')}</div>
     <div class="hero-shade"></div>
   </div>
   <div class="wrap hero-front">
