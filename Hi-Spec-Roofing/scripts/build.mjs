@@ -9,6 +9,7 @@ import { existsSync } from 'node:fs';
 const site = JSON.parse(await readFile('content/site.json', 'utf8'));
 const imgs = existsSync('content/images.json') ? JSON.parse(await readFile('content/images.json', 'utf8')) : {};
 const HERO_IMG = process.env.HERO_IMG ?? site.heroImg ?? 'c';
+const HERO_T = site.heroType ?? '1';
 const CAR_V = site.carousel ?? process.env.CAROUSEL ?? 'a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -208,13 +209,11 @@ ${home ? `<link rel="preload" as="image" href="${HERO.src}" imagesrcset="${HERO.
   <div class="ld-box"><div class="ld-mark"></div><div class="ld-name">Hi-Spec Roofing Systems</div><div class="ld-count">001</div><div class="ld-bar"><i></i></div></div>
 </div>
 <header class="head" id="head" data-tone="${tone}">
-  <div class="wrap">
-    <div class="bar">
-      <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><span class="brand-chip"><span class="brand-mark"></span></span><span class="brand-name">Hi-Spec<b>Roofing Systems</b></span></a>
-      <nav class="nav" aria-label="Main">${nav}</nav>
-      <a class="call" href="tel:${site.phoneIntl}"><span class="call-ico">${phoneIcon}</span><span class="call-txt"><small>Call us</small>${site.phone}</span></a>
-      <button class="menu-btn" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
-    </div>
+  <div class="wrap head-in">
+    <a class="brand" href="index.html" aria-label="${esc(site.name)}, home"><span class="brand-mark"></span><span class="brand-name">Hi-SPEC ROOFING</span></a>
+    <nav class="nav" aria-label="Main">${nav}</nav>
+    <a class="call" href="tel:${site.phoneIntl}"><span class="call-ico">${phoneIcon}</span><span>${site.phone}</span></a>
+    <button class="menu-btn" aria-label="Menu" aria-expanded="false"><i></i><i></i></button>
   </div>
 </header>
 <div class="drawer" aria-hidden="true"><nav>${drawer}</nav><div class="drawer-foot">${callBtn('btn')}<a class="label" href="tel:${site.mobileIntl}">Mobile ${site.mobile}</a><a class="label" href="mailto:${site.email}">${site.email}</a></div></div>
@@ -301,9 +300,9 @@ const TAGS = {
 const chars = (w) => [...w].map((c, i) => `<span class="ch" style="--i:${i}">${c}</span>`).join('');
 const HEROIMG = (k) => `<img class="hero-pic" src="${heroSet(k).src}" srcset="${heroSet(k).srcset}" sizes="100vw" width="2400" height="1355" alt="" fetchpriority="high">`;
 const FGIMG = (k) => `<img class="hero-cut" src="${heroSet(k, '-fg').src}" srcset="${heroSet(k, '-fg').srcset}" sizes="100vw" width="2400" height="1355" alt="">`;
-const hero = (k = HERO_IMG) => `
-<section class="hero" data-hero style="${{ a: '--hb-top:10%;--hb-top-m:19%', b: '--hb-top:13%;--hb-top-m:22%', c: '--hb-top:16.5%;--hb-top-m:26%', d: '--hb-top:17.5%;--hb-top-m:27%' }[k]}">
-  <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a stone cottage on a sunny day">
+const hero = (k = HERO_IMG, t = HERO_T) => `
+<section class="hero ht-${t}" data-hero style="${{ a: '--hb-top:8.5%;--hb-top-m:16%', b: '--hb-top:10.5%;--hb-top-m:19%', c: '--hb-top:9.5%;--hb-top-m:18%', d: '--hb-top:10%;--hb-top-m:19%' }[k]}">
+  <div class="hero-scene" data-hero-scene role="img" aria-label="A Hi-Spec roofer working on the slate roof of a Highland stone cottage on a sunny day">
     <div class="hero-layer hero-bg">${HEROIMG(k)}</div>
     <div class="hero-back" aria-hidden="true"><span class="hb">${chars('HI-SPEC')}</span></div>
     <div class="hero-layer hero-fg">${FGIMG(k)}</div>
@@ -329,8 +328,8 @@ pages['index.html'] = {
   body: homeBody(),
 };
 
-function homeBody(k = HERO_IMG) { return `
-${hero(k)}
+function homeBody(k = HERO_IMG, t = HERO_T) { return `
+${hero(k, t)}
 
 ${marquee()}
 
@@ -383,7 +382,7 @@ ${marquee()}
 
 ${cta()}`; }
 
-if (process.env.PREVIEWS) for (const k of ['a', 'b', 'c', 'd']) pages[`preview-hero-${k}.html`] = { ...pages['index.html'], title: `Hero picture ${k.toUpperCase()}`, body: homeBody(k) };
+if (process.env.PREVIEWS) for (const [n, k] of [['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd']]) pages[`preview-hero-${n}.html`] = { ...pages['index.html'], title: `Hero option ${n}`, body: homeBody(k, n) };
 
 const pageHero = ({ label, title, intro, introList, img, alt, buttons = true }) => {
   const big = img && (imgs[img]?.w ?? 0) >= 700;
