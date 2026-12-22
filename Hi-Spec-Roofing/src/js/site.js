@@ -95,7 +95,7 @@
   });
 
   /* ---------- things that move: header, hero, service words, carousels ---------- */
-  var head = $('#head'), lastY = scrollY;
+  var head = $('#head');
   var hero = $('[data-hero]'), heroBg = hero && $('.hero-bg', hero), heroFg = hero && $('.hero-fg', hero), heroBack = hero && $('.hero-back', hero), heroContent = hero && $('.hero-front', hero);
   var loops = [];
   var hb = hero && $('.hb', hero), heroPic = hero && $('.hero-pic', hero);
@@ -114,8 +114,10 @@
     hb.parentElement.style.top = top + 'px';
   }
   if (heroPic) { if (heroPic.complete) placeHiSpec(); heroPic.addEventListener('load', placeHiSpec); addEventListener('resize', placeHiSpec); if (document.fonts) document.fonts.ready.then(placeHiSpec); }
+  /* service words and project photos slide sideways on their own. Their own clock runs only while one
+     of them is on screen, and widths are measured once (and again on resize), never inside the frame. */
   function loop(track, speed, scrollLinked) {
-    var o = { track: track, x: 0, speed: speed, paused: false, scroll: scrollLinked, box: track.parentElement };
+    var o = { track: track, x: 0, speed: speed, paused: false, scroll: scrollLinked, box: track.parentElement, on: false, half: 0 };
     var box = o.box;
     if (!scrollLinked) {
       box.addEventListener('mouseenter', function () { o.paused = true; });
@@ -129,36 +131,55 @@
     loops.push(o);
   }
   var mq = $('[data-marquee] .mq-track'); if (mq) loop(mq, 0.045, true);
-  $$('[data-carousel] .cr-track').forEach(function (t) { loop(t, 0.05, false); });
-
-  var t0 = performance.now();
-  function frame(t) {
-    var dt = Math.min(64, t - t0); t0 = t;
-    var y = scrollY, vh = innerHeight;
-    head.classList.toggle('solid', y > 30);
-    lastY = y;
-    if (!reduce) {
-      if (hero && h.classList.contains('go')) {
-        var p = clamp(y / (hero.offsetHeight || vh));
-        // depth: the photo drifts, HI-SPEC sinks down behind the roof
-        if (heroBg) heroBg.style.transform = 'translate3d(0,' + p * 6 + '%,0)';
-        if (heroBack) heroBack.style.transform = 'translate3d(0,' + p * 30 + '%,0)';
-        if (heroFg) heroFg.style.transform = 'translate3d(0,' + p * 6 + '%,0)';
-        if (heroContent) { heroContent.style.transform = 'translate3d(0,' + p * -12 + '%,0)'; heroContent.style.opacity = 1 - p * 1.2; }
-      }
-      loops.forEach(function (o) {
-        var r = o.box.getBoundingClientRect();
-        if (r.bottom < -50 || r.top > vh + 50) return;
-        if (!o.paused) o.x += dt * o.speed * (o.scroll ? 1 : 1.4);
-        var half = o.track.scrollWidth / 2; if (!half) return;
-        var x = o.scroll ? o.x + y * 0.3 : o.x;
-        x = ((x % half) + half) % half;
-        o.track.style.transform = 'translate3d(' + -x + 'px,0,0)';
-      });
+  $$('[data-carousel] .cr-track').forEach(function (t) { loop(t, 0.07, false); });
+  function measure() { loops.forEach(function (o) { o.half = o.track.scrollWidth / 2; }); }
+  measure(); addEventListener('load', measure); addEventListener('resize', measure);
+  var running = false, lt = 0;
+  function tick(t) {
+    var dt = lt ? Math.min(50, t - lt) : 16; lt = t;
+    var any = false, y = scrollY;
+    for (var i = 0; i < loops.length; i++) {
+      var o = loops[i]; if (!o.on || !o.half) continue; any = true;
+      if (!o.paused) o.x += dt * o.speed;
+      var x = o.scroll ? o.x + y * 0.3 : o.x;
+      x = ((x % o.half) + o.half) % o.half;
+      o.track.style.transform = 'translate3d(' + (-x).toFixed(1) + 'px,0,0)';
     }
-    requestAnimationFrame(frame);
+    if (any) requestAnimationFrame(tick); else { running = false; lt = 0; }
   }
-  requestAnimationFrame(frame);
+  if (!reduce && 'IntersectionObserver' in window) {
+    var lio = new IntersectionObserver(function (es) {
+      es.forEach(function (en) { loops.forEach(function (o) { if (o.box === en.target) o.on = en.isIntersecting; }); });
+      if (!running && loops.some(function (o) { return o.on; })) { running = true; requestAnimationFrame(tick); }
+    }, { rootMargin: '60px 0px' });
+    loops.forEach(function (o) { lio.observe(o.box); });
+  }
+
+  /* scroll: the header and the hero leaving (after KC Kitchens). Work only happens when the page moves. */
+  var first = hero && hero.nextElementSibling, scene = hero && $('.hero-scene', hero), ticking = false;
+  function frame() {
+    ticking = false;
+    var y = scrollY, vh = innerHeight, hh = head.offsetHeight;
+    // header: see-through over the photo, white once the next section reaches it; clear over the top of other pages
+    var solid = first ? first.getBoundingClientRect().top <= hh + 1 : y > 30;
+    if (solid !== head.classList.contains('solid')) head.classList.toggle('solid', solid);
+    if (reduce || !first || !h.classList.contains('go')) return;
+    var ft = first.getBoundingClientRect().top;
+    if (ft < -40) { if (!hero.hidden2) { hero.style.visibility = 'hidden'; hero.hidden2 = true; } return; }
+    if (hero.hidden2) { hero.style.visibility = ''; hero.hidden2 = false; }
+    // the next section slides up over the photo with a rounded top that flattens as it arrives
+    var dock = clamp(1 - (ft - hh) / (vh * 0.35));
+    first.style.setProperty('--r-now', (28 * (1 - dock)).toFixed(1) + 'px');
+    var p = clamp((vh - ft) / (vh * 0.9));
+    // HI-SPEC sinks behind the roof, ROOFING and the words drift down and fade, the photo leans in
+    if (heroBack) heroBack.style.translate = '0 ' + (p * 26).toFixed(1) + '%';
+    if (heroContent) { heroContent.style.translate = '0 ' + (p * 70).toFixed(1) + 'px'; heroContent.style.opacity = (1 - p * 1.4).toFixed(3); }
+    if (scene) scene.style.scale = (1 + p * 0.07).toFixed(4);
+  }
+  function onScroll() { if (!ticking) { ticking = true; requestAnimationFrame(frame); } }
+  addEventListener('scroll', onScroll, { passive: true });
+  addEventListener('resize', onScroll);
+  frame();
   if (reduce) $$('[data-carousel]').forEach(function (c) { c.style.overflowX = 'auto'; });
 
   /* ---------- enquiry form ---------- */
